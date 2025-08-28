@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Host Sign Up - Parky</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="container-wide" style="max-width:640px;">
+    <section class="card mt" style="margin-top:40px;">
+      <div class="card-header">
+        <h2>📝 Host Registration</h2>
+      </div>
+      <div class="card-body">
+        <form id="signupForm" class="grid-2">
+          <div>
+            <label class="label" for="signupName">Full Name</label>
+            <input type="text" id="signupName" placeholder="Your Name" required>
+          </div>
+          <div>
+            <label class="label" for="signupPhone">Phone Number</label>
+            <input type="tel" id="signupPhone" placeholder="9876543210" required>
+          </div>
+          <div>
+            <label class="label" for="signupEmail">Email</label>
+            <input type="email" id="signupEmail" placeholder="you@example.com" required>
+          </div>
+          <div></div>
+          <div>
+            <label class="label" for="signupPassword">Password</label>
+            <input type="password" id="signupPassword" placeholder="••••••••" required>
+          </div>
+          <div>
+            <label class="label" for="signupConfirm">Confirm Password</label>
+            <input type="password" id="signupConfirm" placeholder="••••••••" required>
+          </div>
+          <div class="actions mt" style="grid-column:1/-1; justify-content:space-between; align-items:center;">
+            <a href="index.html" class="muted">Already have an account? Login</a>
+            <button type="submit" class="btn primary" style="width:auto;">Sign Up</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+  <script>
+    (function(){
+      const form = document.getElementById('signupForm');
+      if (!form) return;
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        const name = (document.getElementById('signupName')?.value || '').trim();
+        const phone = (document.getElementById('signupPhone')?.value || '').trim();
+        const email = (document.getElementById('signupEmail')?.value || '').trim();
+        const pass = (document.getElementById('signupPassword')?.value || '');
+        const confirm = (document.getElementById('signupConfirm')?.value || '');
+        if (!name || !phone || !email || !pass || !confirm) { alert('Please fill all required fields.'); return; }
+        if (pass !== confirm) { alert('Passwords do not match.'); return; }
+        localStorage.setItem('pe_host_user', JSON.stringify({ name, phone, email, createdAt: Date.now() }));
+        alert('Sign up successful! Redirecting to your dashboard…');
+        location.href = 'dashboard.html';
+      });
+    })();
+  </script>
+</body>
+</html>

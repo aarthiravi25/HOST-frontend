@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Host Dashboard - Parking Space Management</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Parky • Host Dashboard</h1>
+    <nav class="nav-actions">
+      <span id="welcomeBanner" class="welcome-banner"></span>
+      <button class="icon-btn" id="notifBell" title="Notifications">
+        🔔 <span id="notifBadge" class="badge-dot" style="display:none;"></span>
+      </button>
+      <button class="btn logout" onclick="logout()">Logout</button>
+    </nav>
+
+    <!-- Notifications dropdown panel -->
+    <div id="notifPanel" class="notif-panel">
+      <div class="notif-header">
+        <strong>Notifications</strong>
+        <div class="notif-actions">
+          <button class="btn xs" id="markAllRead">Mark all read</button>
+          <button class="btn xs" id="clearAll">Clear</button>
+        </div>
+      </div>
+      <div class="notif-list" id="notifList">
+        <!-- items injected -->
+      </div>
+      <div id="notifEmpty" class="muted" style="padding:12px;">No notifications.</div>
+    </div>
+  </header>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <main class="container-wide">
+
+    <!-- ADD NEW LISTING -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Add New Parking Spot</h2>
+      </div>
+      <div class="card-body">
+        <form id="listingForm">
+          <!-- Photos -->
+          <div class="grid-2">
+            <div>
+              <label class="label">Upload Photos (up to 6)</label>
+              <input type="file" id="photos" accept="image/*" multiple />
+              <small class="muted">First photo becomes the cover.</small>
+              <div id="photoPreview" class="preview-grid"></div>
+            </div>
+
+            <div>
+              <label class="label">Parking Name / Nickname</label>
+              <input type="text" id="name" placeholder='e.g., "Home Garage - First Floor"' required />
+
+              <label class="label mt">Type of Parking</label>
+              <select id="parkingType" required>
+                <option value="">Select type</option>
+                <option>Covered</option>
+                <option>Open</option>
+                <option>Basement</option>
+                <option>Street-adjacent</option>
+                <option>Gated</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dimensions & Recommended Vehicle -->
+          <div class="grid-3 mt">
+            <div>
+              <label class="label">Length (m)</label>
+              <input type="number" id="len" min="1" step="0.1" placeholder="e.g., 5" required />
+            </div>
+            <div>
+              <label class="label">Width (m)</label>
+              <input type="number" id="wid" min="1" step="0.1" placeholder="e.g., 2.4" required />
+            </div>
+            <div>
+              <label class="label">Height (m)</label>
+              <input type="number" id="ht" min="1" step="0.1" placeholder="e.g., 2.2" required />
+            </div>
+          </div>
+
+          <div class="mt">
+            <label class="label">Recommended Vehicle (auto-suggested; you can change)</label>
+            <div class="chip-row" id="vehicleChips">
+              <button type="button" class="chip" data-val="Bike">Bike</button>
+              <button type="button" class="chip" data-val="Car">Car</button>
+              <button type="button" class="chip" data-val="Van">Van</button>
+            </div>
+            <input type="hidden" id="recommendedVehicle" required />
+          </div>
+
+          <!-- Features -->
+          <div class="feature-row mt">
+            <label class="label">Features</label>
+            <label class="switch">
+              <input type="checkbox" id="featCCTV" />
+              <span>CCTV available</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="featLight" />
+              <span>Lighting available</span>
+            </label>
+            <label class="switch">
+              <input type="checkbox" id="featWide" />
+              <span>Wider area</span>
+            </label>
+
+            <div id="riskBadge" class="badge warn" style="display:none;">⚠ Park at your own risk</div>
+          </div>
+
+          <!-- Pricing & Availability -->
+          <div class="grid-3 mt">
+            <div>
+              <label class="label">Hourly Price (₹)</label>
+              <input type="number" id="price" min="0" step="1" placeholder="e.g., 30" required />
+            </div>
+            <div>
+              <label class="label">Security Deposit (₹)</label>
+              <input type="number" id="deposit" min="0" step="1" placeholder="e.g., 200" required />
+            </div>
+            <div>
+              <label class="label">Availability</label>
+              <div class="toggle-row">
+                <label class="switch">
+                  <input type="checkbox" id="is247" />
+                  <span>24x7</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="hoursRow" class="grid-2 mt">
+            <div>
+              <label class="label">Opens At</label>
+              <input type="time" id="openAt" value="08:00" />
+            </div>
+            <div>
+              <label class="label">Closes At</label>
+              <input type="time" id="closeAt" value="21:00" />
+            </div>
+          </div>
+
+          <div class="actions mt">
+            <button type="submit" class="btn primary">Save Listing</button>
+            <button type="reset" class="btn ghost">Clear</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- LISTINGS -->
+    <section class="card mt">
+      <div class="card-header">
+        <h2> My Listings</h2>
+      </div>
+      <div class="card-body">
+        <div id="listingEmpty" class="muted">No listings yet. Add your first spot above.</div>
+        <div id="listingGrid" class="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- BOOKINGS -->
+    <section id="bookings" class="card mt">
+      <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+        <h2> Booking Management</h2>
+        <label class="switch">
+          <input type="checkbox" id="autoAcceptToggle">
+          <span>Auto-accept new requests</span>
+        </label>
+      </div>
+
+      <div class="card-body">
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active" data-tab="incoming">Incoming</button>
+          <button class="tab" data-tab="upcoming">Upcoming</button>
+          <button class="tab" data-tab="past">Past</button>
+        </div>
+
+        <!-- Incoming -->
+        <div class="tabpanel" id="tab-incoming">
+          <div id="incomingEmpty" class="muted">No incoming requests.</div>
+          <div id="incomingList" class="bookings-grid"></div>
+        </div>
+
+        <!-- Upcoming -->
+        <div class="tabpanel hidden" id="tab-upcoming">
+          <div id="upcomingEmpty" class="muted">No upcoming bookings.</div>
+          <div id="upcomingList" class="bookings-grid"></div>
+        </div>
+
+        <!-- Past -->
+        <div class="tabpanel hidden" id="tab-past">
+          <div id="pastEmpty" class="muted">No past bookings.</div>
+          <div id="pastList" class="bookings-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section id="payments" class="card mt">
+      <div class="card-header">
+        <h2>Payment Dashboard</h2>
+      </div>
+
+      <div class="card-body">
+
+        <!-- Summary -->
+        <div class="summary-grid">
+          <div class="summary-card">
+            <div class="s-title">Today</div>
+            <div class="s-value" id="earnToday">₹0</div>
+          </div>
+          <div class="summary-card">
+            <div class="s-title">This Week</div>
+            <div class="s-value" id="earnWeek">₹0</div>
+          </div>
+          <div class="summary-card">
+            <div class="s-title">This Month</div>
+            <div class="s-value" id="earnMonth">₹0</div>
+          </div>
+          <div class="summary-card">
+            <div class="s-title">Available Balance</div>
+            <div class="s-value" id="availableBalance">₹0</div>
+          </div>
+          <div class="summary-card">
+            <div class="s-title">Pending Deposits (Held)</div>
+            <div class="s-value" id="pendingDeposits">₹0</div>
+          </div>
+        </div>
+
+        <!-- Withdraw -->
+        <div class="withdraw card-lite mt">
+          <h3>Withdraw Funds</h3>
+          <form id="withdrawForm" class="grid-3">
+            <div>
+              <label class="label">Amount (₹)</label>
+              <input type="number" id="wdAmount" min="1" step="1" placeholder="e.g., 500" required />
+            </div>
+            <div>
+              <label class="label">Method</label>
+              <select id="wdMethod" required>
+                <option value="">Select</option>
+                <option value="upi">UPI</option>
+                <option value="bank">Bank Account</option>
+              </select>
+            </div>
+            <div id="wdUPI" style="display:none;">
+              <label class="label">UPI ID</label>
+              <input type="text" id="wdUPIID" placeholder="example@upi" />
+            </div>
+            <div id="wdBank" style="display:none;">
+              <label class="label">Account No.</label>
+              <input type="text" id="wdAcc" placeholder="1234567890" />
+              <label class="label mt">IFSC</label>
+              <input type="text" id="wdIFSC" placeholder="ABCD0123456" />
+            </div>
+            <div class="actions" style="align-items:end;">
+              <button class="btn primary" type="submit">Request Withdrawal</button>
+            </div>
+          </form>
+          <small class="muted">*This is a demo. In production, withdrawal is processed by your payment gateway / bank transfer API.</small>
+        </div>
+
+        <!-- History Filters -->
+        <div class="filters mt">
+          <h3>Payment History</h3>
+          <div class="grid-3">
+            <div>
+              <label class="label">From</label>
+              <input type="date" id="filterFrom" />
+            </div>
+            <div>
+              <label class="label">To</label>
+              <input type="date" id="filterTo" />
+            </div>
+            <div>
+              <label class="label">Status</label>
+              <select id="filterStatus">
+                <option value="">All</option>
+                <option value="success">Success</option>
+                <option value="processing">Processing</option>
+                <option value="failed">Failed</option>
+              </select>
+            </div>
+          </div>
+          <div class="actions mt">
+            <button class="btn" id="applyFilters">Apply Filters</button>
+            <button class="btn" id="clearFilters">Clear</button>
+          </div>
+        </div>
+
+        <!-- History Table -->
+        <div class="table-wrap mt">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Date/Time</th>
+                <th>Type</th>
+                <th>Ref</th>
+                <th>Amount (₹)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <!-- rows injected -->
+            </tbody>
+          </table>
+          <div id="historyEmpty" class="muted">No transactions yet.</div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- SECURITY & VERIFICATION -->
+  <section id="security" class="card mt">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Security & Verification</h2>
+      <small class="muted">Review exit photos, verify, or file an issue.</small>
+    </div>
+
+    <div class="card-body">
+      <div class="tabs">
+        <button class="tab active" data-tab="to-verify">To Verify</button>
+        <button class="tab" data-tab="verified">Verified</button>
+        <button class="tab" data-tab="issues">Issues</button>
+      </div>
+
+      <!-- To Verify -->
+      <div class="tabpanel" id="tab-to-verify">
+        <div id="verifyEmpty" class="muted">Nothing pending verification.</div>
+        <div id="verifyList" class="bookings-grid"></div>
+      </div>
+
+      <!-- Verified -->
+      <div class="tabpanel hidden" id="tab-verified">
+        <div id="verifiedEmpty" class="muted">No verified checkouts yet.</div>
+        <div id="verifiedList" class="bookings-grid"></div>
+      </div>
+
+      <!-- Issues -->
+      <div class="tabpanel hidden" id="tab-issues">
+        <div id="issuesEmpty" class="muted">No issues reported.</div>
+        <div id="issuesList" class="bookings-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Vehicle / Verification Modal -->
+  <div id="svModal" class="modal">
+    <div class="modal-content">
+      <h3 id="svTitle">Security Review</h3>
+      <div id="svBody"></div>
+      <div class="actions mt" id="svActions"></div>
+    </div>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <h3>Edit Listing</h3>
+      <form id="editForm"></form>
+      <div class="actions mt">
+        <button class="btn" onclick="closeEdit()">Cancel</button>
+        <button class="btn primary" id="saveEditBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking detail modal -->
+  <div id="bookingModal" class="modal">
+    <div class="modal-content">
+      <h3>Booking Details</h3>
+      <div id="bookingDetail"></div>
+      <div class="actions mt">
+        <button class="btn" onclick="closeBookingModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>© 2025 Parky. All rights reserved.</p>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    (function(){
+      var wb = document.getElementById('welcomeBanner');
+      if (!wb) return;
+      try {
+        var u = JSON.parse(localStorage.getItem('pe_host_user') || 'null');
+        wb.textContent = (u && u.name) ? ('Welcome, ' + u.name) : 'Welcome';
+      } catch (e) { wb.textContent = 'Welcome'; }
+    })();
+  </script>
+</body>
+</html>
